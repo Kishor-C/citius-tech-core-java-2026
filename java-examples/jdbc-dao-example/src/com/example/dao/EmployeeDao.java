@@ -5,6 +5,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,11 +19,18 @@ public class EmployeeDao {
 		int status = 0;
 		try {
 			Connection connection = DBUtil.getConnection();
-			//PreparedStatement statement = connection.prepareStatement("insert into employee(name, salary) values(?,?)");
-			CallableStatement statement = connection.prepareCall("{call insert_employee(?,?)}");
+			PreparedStatement statement = 
+					connection.prepareStatement("insert into employee(name, salary) values(?,?)", 
+							Statement.RETURN_GENERATED_KEYS);
+			//CallableStatement statement = connection.prepareCall("{call insert_employee(?,?)}");
 			statement.setString(1, employee.getName());
 			statement.setDouble(2, employee.getSalary());
 			status = statement.executeUpdate(); // executeUpdate returns number of rows affected
+			// PreparedStatement knows the primary key, it is a result of single column having primary key
+			ResultSet result = statement.getGeneratedKeys();
+			if(result.next()) {
+				status = result.getInt(1); // 1st column value is returned
+			}
 			statement.close();
 			connection.close();
 			
